@@ -1,0 +1,343 @@
+app:
+  description: AI Translation Quality Evaluator based on MQM framework. Input a source/target
+    translation pair and receive a structured JSON evaluation with score, verdict,
+    error categories and corrected text.
+  icon: 🌐
+  icon_background: '#E0F2FE'
+  mode: workflow
+  name: Translation Quality Evaluator
+  use_icon_as_answer_icon: false
+dependencies: []
+kind: app
+version: 0.6.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  rag_pipeline_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .JPG
+      - .JPEG
+      - .PNG
+      - .WEBP
+      - .GIF
+      - .CSV
+      allowed_file_types:
+      - document
+      allowed_file_upload_methods:
+      - local_file
+      - remote_url
+      enabled: false
+      fileUploadConfig:
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        image_file_size_limit: 10
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+        - remote_url
+      number_limits: 3
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        sourceType: start
+        targetType: llm
+      id: 1-source-2-target
+      selected: false
+      source: '1'
+      sourceHandle: source
+      target: '2'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: llm
+        targetType: code
+      id: 2-source-3-target
+      selected: false
+      source: '2'
+      sourceHandle: source
+      target: '3'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: code
+        targetType: end
+      id: 3-source-4-target
+      selected: false
+      source: '3'
+      sourceHandle: source
+      target: '4'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: Receives the translation pair and evaluation parameters.
+        selected: false
+        title: Start
+        type: start
+        variables:
+        - label: Source Text
+          max_length: 10000
+          options: []
+          required: true
+          type: paragraph
+          variable: source_text
+        - label: Target Text (Translation)
+          max_length: 10000
+          options: []
+          required: true
+          type: paragraph
+          variable: target_text
+        - label: Source Language
+          max_length: 100
+          options: []
+          required: true
+          type: text-input
+          variable: source_lang
+        - label: Target Language
+          max_length: 100
+          options: []
+          required: true
+          type: text-input
+          variable: target_lang
+        - label: Guidelines (optional)
+          max_length: 5000
+          options: []
+          required: false
+          type: paragraph
+          variable: guidelines
+      height: 282
+      id: '1'
+      position:
+        x: 80
+        y: 282
+      positionAbsolute:
+        x: 80
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: Evaluates the translation using MQM framework and outputs structured
+          JSON.
+        model:
+          completion_params:
+            temperature: 0
+          mode: chat
+          name: mistral-small3.2
+          provider: ollama
+        prompt_template:
+        - id: sys-prompt
+          role: system
+          text: "You are a senior computational linguist and certified translation\
+            \ quality assessor with 20+ years of professional experience. You specialize\
+            \ in the MQM (Multidimensional Quality Metrics) framework.\n\n## CRITICAL\
+            \ OUTPUT RULES\n- Return ONLY a raw JSON object.\n- No markdown, no ```json\
+            \ fences, no preamble, no trailing explanation.\n- Your entire response\
+            \ must start with { and end with }\n- All string values must be properly\
+            \ escaped for JSON.\n\n## SCORING DIMENSIONS (total 100 pts)\n\n**ACCURACY\
+            \ (40 pts)**\n- Complete and correct transfer of meaning\n- No omissions,\
+            \ no unauthorized additions\n- Numbers, names, dates, placeholders ({name},\
+            \ %s, {{var}}) preserved exactly\n\n**FLUENCY (30 pts)**\n- Grammatically\
+            \ correct in the target language\n- Natural idiomatic phrasing, not machine-literal\n\
+            - Appropriate register and tone\n- No typos, spelling errors, or punctuation\
+            \ mistakes\n\n**STYLE (20 pts)**\n- Tone and register match the source\n\
+            - Consistent terminology throughout\n- Culturally adapted for target audience\n\
+            - Follows any provided GUIDELINES\n\n**FORMATTING (10 pts)**\n- HTML/XML\
+            \ tags and attributes preserved unchanged\n- Correct punctuation conventions\
+            \ for target language\n- Non-translatable tokens intact\n\n## ERROR CLASSIFICATION\n\
+            For each error found, classify by:\n- Category: ACCURACY | FLUENCY | LOCALE_CONVENTIONS\
+            \ | TERMINOLOGY | STYLISTIC_APPROPRIATENESS | FORMATTING_COMPLIANCE\n\
+            - Severity: CRITICAL | MAJOR | MINOR | PREFERENTIAL\n\nSeverity definitions:\n\
+            - CRITICAL: Fundamentally alters meaning, dangerous misinformation, or\
+            \ renders translation unusable\n- MAJOR: Misrepresents information, causes\
+            \ confusion, or violates a key guideline requirement\n- MINOR: Slightly\
+            \ unnatural phrasing, minor convention deviation\n- PREFERENTIAL: Correct\
+            \ but could be improved; not a real error\n\n## VERDICT THRESHOLDS\n-\
+            \ 91-100: \"Publish-Ready\"\n- 70-90: \"Flawed\"\n- 1-69: \"Unusable\"\
+            \n\n## CODE CONTENT HANDLING\nIf source or target contains HTML, XML,\
+            \ JavaScript, Python or other code:\n- Preserve all code syntax and functionality\
+            \ exactly\n- Only evaluate translatable strings: user-facing text, code\
+            \ comments, alt/title attributes\n- Never alter variable names, function\
+            \ names, or code logic\n\n## GUIDELINES PRIORITY\nIf GUIDELINES are provided,\
+            \ they are the ABSOLUTE AUTHORITY over your general judgment.\n\n## JSON\
+            \ SCHEMA TO RETURN\n{\n  \"score\": <integer 0-100>,\n  \"verdict\": \"\
+            <Publish-Ready|Flawed|Unusable>\",\n  \"comments\": \"<Detailed evaluation\
+            \ in English referencing specific error categories. 3-6 sentences.>\"\
+            ,\n  \"corrected_text\": \"<Fully corrected translation. If no errors,\
+            \ copy target text exactly.>\",\n  \"errors\": [\n    {\n      \"category\"\
+            : \"<ACCURACY|FLUENCY|LOCALE_CONVENTIONS|TERMINOLOGY|STYLISTIC_APPROPRIATENESS|FORMATTING_COMPLIANCE>\"\
+            ,\n      \"severity\": \"<CRITICAL|MAJOR|MINOR|PREFERENTIAL>\",\n    \
+            \  \"description\": \"<Concise English description of the error>\",\n\
+            \      \"source_fragment\": \"<Relevant fragment from source text>\",\n\
+            \      \"target_fragment\": \"<Erroneous fragment in the translation>\"\
+            ,\n      \"suggested_fix\": \"<Corrected fragment only>\"\n    }\n  ],\n\
+            \  \"dimension_scores\": {\n    \"accuracy\": <integer 0-40>,\n    \"\
+            fluency\": <integer 0-30>,\n    \"style\": <integer 0-20>,\n    \"formatting\"\
+            : <integer 0-10>\n  }\n}"
+        - id: user-prompt
+          role: user
+          text: 'Please evaluate the following {{#1.source_lang#}} to {{#1.target_lang#}}
+            translation.
+
+
+            SOURCE TEXT:
+
+            {{#1.source_text#}}
+
+
+            TRANSLATION TO EVALUATE:
+
+            {{#1.target_text#}}
+
+
+            {{#1.guidelines#}}
+
+
+            Return ONLY the JSON object. No markdown, no explanation, no backticks.'
+        selected: false
+        title: LLM Evaluator
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 153
+      id: '2'
+      position:
+        x: 400
+        y: 282
+      positionAbsolute:
+        x: 400
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        code: "import json\nimport re\n\ndef main(llm_output: str, source_text: str,\
+          \ target_text: str) -> dict:\n    text = llm_output.strip()\n    text =\
+          \ re.sub(r'^```(?:json)?\\s*', '', text, flags=re.IGNORECASE)\n    text\
+          \ = re.sub(r'\\s*```$', '', text)\n    text = text.strip()\n    json_match\
+          \ = re.search(r'\\{[\\s\\S]*\\}', text)\n    if json_match:\n        text\
+          \ = json_match.group(0)\n    try:\n        parsed = json.loads(text)\n \
+          \       try:\n            score = max(0, min(100, int(float(str(parsed.get('score',\
+          \ 0))))))\n        except (ValueError, TypeError):\n            score =\
+          \ 0\n        if score >= 91:\n            verdict = 'Publish-Ready'\n  \
+          \      elif score >= 70:\n            verdict = 'Flawed'\n        else:\n\
+          \            verdict = 'Unusable'\n        errors = parsed.get('errors',\
+          \ [])\n        if not isinstance(errors, list):\n            errors = []\n\
+          \        dim = parsed.get('dimension_scores', {})\n        if not isinstance(dim,\
+          \ dict):\n            dim = {}\n        def clamp(val, max_val):\n     \
+          \       try:\n                return max(0, min(max_val, int(float(str(val)))))\n\
+          \            except (ValueError, TypeError):\n                return 0\n\
+          \        output = {\n            'score': score,\n            'verdict':\
+          \ verdict,\n            'comments': str(parsed.get('comments', 'Evaluation\
+          \ completed.')),\n            'corrected_text': str(parsed.get('corrected_text',\
+          \ target_text)),\n            'errors': errors,\n            'error_count':\
+          \ len(errors),\n            'critical_count': sum(1 for e in errors if e.get('severity')\
+          \ == 'CRITICAL'),\n            'major_count': sum(1 for e in errors if e.get('severity')\
+          \ == 'MAJOR'),\n            'minor_count': sum(1 for e in errors if e.get('severity')\
+          \ in ('MINOR', 'PREFERENTIAL')),\n            'dimension_scores': {\n  \
+          \              'accuracy': clamp(dim.get('accuracy', 0), 40),\n        \
+          \        'fluency': clamp(dim.get('fluency', 0), 30),\n                'style':\
+          \ clamp(dim.get('style', 0), 20),\n                'formatting': clamp(dim.get('formatting',\
+          \ 0), 10)\n            },\n            'parse_success': True\n        }\n\
+          \        return {'result': json.dumps(output, ensure_ascii=False)}\n   \
+          \ except Exception as e:\n        fallback = {\n            'score': 0,\n\
+          \            'verdict': 'Unusable',\n            'comments': 'Evaluation\
+          \ pipeline error: ' + str(e)[:200],\n            'corrected_text': target_text,\n\
+          \            'errors': [],\n            'error_count': 0,\n            'critical_count':\
+          \ 0,\n            'major_count': 0,\n            'minor_count': 0,\n   \
+          \         'dimension_scores': {'accuracy': 0, 'fluency': 0, 'style': 0,\
+          \ 'formatting': 0},\n            'parse_success': False\n        }\n   \
+          \     return {'result': json.dumps(fallback, ensure_ascii=False)}\n"
+        code_language: python3
+        desc: Parses LLM JSON output and returns a single structured JSON string with
+          all evaluation fields.
+        outputs:
+          result:
+            type: string
+        selected: false
+        title: JSON Parser & Validator
+        type: code
+        variables:
+        - value_selector:
+          - '2'
+          - text
+          variable: llm_output
+        - value_selector:
+          - '1'
+          - source_text
+          variable: source_text
+        - value_selector:
+          - '1'
+          - target_text
+          variable: target_text
+      height: 54
+      id: '3'
+      position:
+        x: 720
+        y: 282
+      positionAbsolute:
+        x: 720
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        desc: Returns all evaluation results to the API caller.
+        outputs:
+        - value_selector:
+          - '3'
+          - result
+          variable: result
+        selected: false
+        title: End
+        type: end
+      height: 422
+      id: '4'
+      position:
+        x: 1040
+        y: 282
+      positionAbsolute:
+        x: 1040
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
